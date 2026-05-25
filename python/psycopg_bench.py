@@ -38,7 +38,24 @@ def main() -> int:
     mode = scen["mode"]
     scan = scen["scan"]
 
-    if mode == "prepared":
+    sink = [0]
+
+    def consume_mixed():
+        s = 0
+        for row in cur:
+            s ^= row[0] ^ len(row[1]) ^ hash(row[2]) ^ row[3].toordinal() ^ int(row[4].timestamp() * 1e6)
+        sink[0] ^= s
+
+    if scan == "read-mixed":
+        if mode == "prepared":
+            def do_one():
+                cur.execute(sql, prepare=True)
+                consume_mixed()
+        else:
+            def do_one():
+                cur.execute(sql)
+                consume_mixed()
+    elif mode == "prepared":
         do_one = lambda: (cur.execute(sql, prepare=True), cur.fetchone() if scan != "discard" else None)
     else:
         do_one = lambda: (cur.execute(sql), cur.fetchone() if scan != "discard" else None)

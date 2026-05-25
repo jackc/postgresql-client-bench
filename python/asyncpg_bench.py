@@ -39,11 +39,20 @@ async def amain() -> int:
     mode = scen["mode"]
     scan = scen["scan"]
 
+    sink = [0]
+
     if mode == "prepared":
         stmt = await conn.prepare(sql)
         if scan == "discard":
             async def do_one():
                 await stmt.fetch()
+        elif scan == "read-mixed":
+            async def do_one():
+                rows = await stmt.fetch()
+                s = 0
+                for row in rows:
+                    s ^= row[0] ^ len(row[1]) ^ hash(row[2]) ^ row[3].toordinal() ^ int(row[4].timestamp() * 1e6)
+                sink[0] ^= s
         else:
             async def do_one():
                 rows = await stmt.fetch()
@@ -53,6 +62,13 @@ async def amain() -> int:
         if scan == "discard":
             async def do_one():
                 await conn.fetch(sql)
+        elif scan == "read-mixed":
+            async def do_one():
+                rows = await conn.fetch(sql)
+                s = 0
+                for row in rows:
+                    s ^= row[0] ^ len(row[1]) ^ hash(row[2]) ^ row[3].toordinal() ^ int(row[4].timestamp() * 1e6)
+                sink[0] ^= s
         else:
             async def do_one():
                 rows = await conn.fetch(sql)

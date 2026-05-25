@@ -8,6 +8,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"math"
 	"os"
 	"runtime/debug"
 	"time"
@@ -15,6 +16,9 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jncsoftware/pgbench/go/common"
 )
+
+// Volatile sink prevents the optimizer from eliding the row decode.
+var sink int64
 
 const driverName = "pgx-conn"
 const library = "github.com/jackc/pgx/v5"
@@ -118,6 +122,19 @@ func scanFor(mode string) func(pgx.Rows) error {
 		return func(r pgx.Rows) error {
 			var s string
 			return r.Scan(&s)
+		}
+	case "read-mixed":
+		return func(r pgx.Rows) error {
+			var i int32
+			var s string
+			var f float64
+			var d time.Time
+			var ts time.Time
+			if err := r.Scan(&i, &s, &f, &d, &ts); err != nil {
+				return err
+			}
+			sink ^= int64(i) ^ int64(len(s)) ^ int64(math.Float64bits(f)) ^ d.Unix() ^ ts.UnixMicro()
+			return nil
 		}
 	case "discard":
 		return func(r pgx.Rows) error { return nil }

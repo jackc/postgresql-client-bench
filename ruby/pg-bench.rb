@@ -4,6 +4,7 @@
 
 require 'time'
 require 'pg'
+require 'pg/basic_type_map_for_results'
 require_relative 'lib/common'
 
 flags = Bench.parse_flags
@@ -40,8 +41,24 @@ if scen['mode'] == 'prepared'
   conn.prepare(stmt_name, scen['sql'])
 end
 
+# BasicTypeMapForResults decodes server values into native Ruby objects (Integer,
+# String, Float, Date, Time) for both text and binary wire formats — required to
+# actually exercise per-column parsing instead of just getting a String back.
+type_map = PG::BasicTypeMapForResults.new(conn)
+
+# Volatile sink prevents the optimizer/runtime from eliding the decode.
+$sink = 0
+
 scan_consume = case scen['scan']
                when 'discard' then ->(r) { }
+               when 'read-mixed' then ->(r) {
+                 r.type_map = type_map
+                 s = 0
+                 r.each_row do |row|
+                   s ^= row[0] ^ row[1].length ^ [row[2]].pack('G').unpack1('Q>') ^ row[3].jd ^ row[4].to_i
+                 end
+                 $sink ^= s
+               }
                else ->(r) { r.getvalue(0, 0) unless r.ntuples == 0 }
                end
 

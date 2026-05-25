@@ -21,6 +21,72 @@
       "params": [],
       "iterations": 100000,
       "warmup": 10000
+    },
+    {
+      "name": "select-mixed-1row-default",
+      "sql": "SELECT 42::int4 AS i, 'hello world'::text AS s, 3.14159::float8 AS f, '2024-06-15'::date AS d, '2024-06-15 12:34:56.789012+00'::timestamptz AS ts",
+      "mode": "default",
+      "result_format": "driver-default",
+      "scan": "read-mixed",
+      "expected_rows": 1,
+      "params": [],
+      "iterations": 50000,
+      "warmup": 5000
+    },
+    {
+      "name": "select-mixed-1row-prepared-text",
+      "sql": "SELECT 42::int4 AS i, 'hello world'::text AS s, 3.14159::float8 AS f, '2024-06-15'::date AS d, '2024-06-15 12:34:56.789012+00'::timestamptz AS ts",
+      "mode": "prepared",
+      "result_format": "text",
+      "scan": "read-mixed",
+      "expected_rows": 1,
+      "params": [],
+      "iterations": 50000,
+      "warmup": 5000
+    },
+    {
+      "name": "select-mixed-1row-prepared-binary",
+      "sql": "SELECT 42::int4 AS i, 'hello world'::text AS s, 3.14159::float8 AS f, '2024-06-15'::date AS d, '2024-06-15 12:34:56.789012+00'::timestamptz AS ts",
+      "mode": "prepared",
+      "result_format": "binary",
+      "scan": "read-mixed",
+      "expected_rows": 1,
+      "params": [],
+      "iterations": 50000,
+      "warmup": 5000
+    },
+    {
+      "name": "select-mixed-100rows-default",
+      "sql": "SELECT g::int4 AS i, 'row-'||g::text AS s, (g::float8 * 1.5) AS f, ('2020-01-01'::date + g) AS d, ('2020-01-01 00:00:00+00'::timestamptz + make_interval(secs=>g)) AS ts FROM generate_series(1,100) g",
+      "mode": "default",
+      "result_format": "driver-default",
+      "scan": "read-mixed",
+      "expected_rows": 100,
+      "params": [],
+      "iterations": 5000,
+      "warmup": 500
+    },
+    {
+      "name": "select-mixed-100rows-prepared-text",
+      "sql": "SELECT g::int4 AS i, 'row-'||g::text AS s, (g::float8 * 1.5) AS f, ('2020-01-01'::date + g) AS d, ('2020-01-01 00:00:00+00'::timestamptz + make_interval(secs=>g)) AS ts FROM generate_series(1,100) g",
+      "mode": "prepared",
+      "result_format": "text",
+      "scan": "read-mixed",
+      "expected_rows": 100,
+      "params": [],
+      "iterations": 5000,
+      "warmup": 500
+    },
+    {
+      "name": "select-mixed-100rows-prepared-binary",
+      "sql": "SELECT g::int4 AS i, 'row-'||g::text AS s, (g::float8 * 1.5) AS f, ('2020-01-01'::date + g) AS d, ('2020-01-01 00:00:00+00'::timestamptz + make_interval(secs=>g)) AS ts FROM generate_series(1,100) g",
+      "mode": "prepared",
+      "result_format": "binary",
+      "scan": "read-mixed",
+      "expected_rows": 100,
+      "params": [],
+      "iterations": 5000,
+      "warmup": 500
     }
   ],
   "drivers": [

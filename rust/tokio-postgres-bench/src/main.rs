@@ -61,9 +61,23 @@ async fn run(
         } else {
             client.query(scen.sql.as_str(), &[]).await?
         };
-        if scen.scan != "discard" {
-            for r in &rows {
-                let _: i32 = r.get(0);
+        match scen.scan.as_str() {
+            "discard" => {}
+            "read-mixed" => {
+                use chrono::{DateTime, NaiveDate, Utc};
+                for r in &rows {
+                    let i: i32 = r.get(0);
+                    let s: &str = r.get(1);
+                    let f: f64 = r.get(2);
+                    let d: NaiveDate = r.get(3);
+                    let ts: DateTime<Utc> = r.get(4);
+                    std::hint::black_box((i, s.len(), f, d, ts));
+                }
+            }
+            _ => {
+                for r in &rows {
+                    let _: i32 = r.get(0);
+                }
             }
         }
         Ok::<_, tokio_postgres::Error>(())

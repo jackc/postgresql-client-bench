@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-postgres = "0.19"
+postgres = { version = "0.19", features = ["with-chrono-0_4"] }
 bench_common = { path = "../common" }
 chrono = "0.4"
 clap = { version = "4", features = ["derive"] }

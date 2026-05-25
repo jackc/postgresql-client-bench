@@ -21,10 +21,10 @@ typedef struct {
 
 typedef struct {
     char  name[64];
-    char  sql[256];
+    char  sql[1024];
     char  mode[16];               /* default | prepared */
     char  result_format[24];      /* driver-default | text | binary */
-    char  scan[24];               /* read-int | read-text | discard | read-rows-int */
+    char  scan[24];               /* read-int | read-text | discard | read-mixed */
     int   expected_rows;
     int   iterations;
     int   warmup;
