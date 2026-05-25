@@ -25,6 +25,11 @@ byte/message count via a custom TCP proxy.
   Ruby `Process.clock_gettime(:nanosecond)`, Rust `Instant`, Python
   `time.perf_counter_ns`).
 - `sslmode=disable` to remove TLS variance.
+- **CPU pinning** via `taskset -c 0` (on by default) — without it, run-to-run
+  variance hits ±25% on the fastest drivers because the kernel migrates the
+  benchmark process between cores, scrambling L1/L2 cache state. Pinning makes
+  the median rock-stable. Disable with `--no-pin`; change CPU with
+  `--pin-cpu=N`.
 - Each iteration consumes the result row (`Scan` / `fetchone` / `PQgetvalue`).
 - Network capture is a separate pass through a TCP proxy on `127.0.0.1:6432`
   that parses the Postgres protocol and counts bytes/messages per direction.

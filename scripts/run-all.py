@@ -50,10 +50,11 @@ def load_catalog() -> dict:
         return json.load(f)
 
 
-def driver_cmd(d: dict, args: list[str]) -> list[str]:
-    if "bin" in d:
-        return [str(ROOT / d["bin"])] + args
-    return [*d["cmd"], *args]
+def driver_cmd(d: dict, args: list[str], pin_cpu: int | None = None) -> list[str]:
+    base = [str(ROOT / d["bin"])] if "bin" in d else list(d["cmd"])
+    if pin_cpu is not None and shutil.which("taskset"):
+        return ["taskset", "-c", str(pin_cpu), *base, *args]
+    return [*base, *args]
 
 
 def run_subprocess(cmd: list[str], log_path: Path, env: dict | None = None) -> int:
@@ -143,6 +144,7 @@ def cmd_time(args) -> int:
     scenarios = select_scenarios(args, cat)
     TIMINGS_DIR.mkdir(parents=True, exist_ok=True)
     LOGS_DIR.mkdir(parents=True, exist_ok=True)
+    pin = None if args.no_pin else args.pin_cpu
     for d in cat["drivers"]:
         for s in scenarios:
             label = f"{d['name']}-{s['name']}"
@@ -154,7 +156,7 @@ def cmd_time(args) -> int:
                 "--catalog", str(CATALOG_PATH),
                 "--output", str(out),
                 "--host", "127.0.0.1", "--port", "5432",
-            ])
+            ], pin_cpu=pin)
             rc = run_subprocess(cmd, log)
             if rc != 0:
                 print(f"  FAIL rc={rc} — see {log}", file=sys.stderr)
@@ -188,7 +190,7 @@ def cmd_proxy(args) -> int:
                     "--output", str(tmp_out),
                     "--host", "127.0.0.1", "--port", "6432",
                     "--proxy-mark",
-                ])
+                ], pin_cpu=(None if args.no_pin else args.pin_cpu))
                 rc = run_subprocess(cmd, log)
                 # Always snapshot, even on failure, to record what bytes flowed.
                 snap = http_get(f"http://{PROXY_CONTROL}/snapshot")
@@ -321,6 +323,10 @@ def main() -> int:
     ]:
         sp = sub.add_parser(name)
         sp.add_argument("--scenarios", default="", help="comma-separated scenario names; default = all in catalog")
+        sp.add_argument("--pin-cpu", type=int, default=0,
+                        help="pin each driver process to this CPU with taskset (default: 0)")
+        sp.add_argument("--no-pin", action="store_true",
+                        help="disable CPU pinning; results will have more variance")
         sp.set_defaults(fn=fn)
     args = p.parse_args()
     return args.fn(args)
