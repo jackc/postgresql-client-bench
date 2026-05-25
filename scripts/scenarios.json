@@ -1,0 +1,36 @@
+{
+  "scenarios": [
+    {
+      "name": "select-1-default",
+      "sql": "SELECT 1",
+      "mode": "default",
+      "result_format": "driver-default",
+      "scan": "read-int",
+      "expected_rows": 1,
+      "params": [],
+      "iterations": 100000,
+      "warmup": 10000
+    },
+    {
+      "name": "select-1-prepared",
+      "sql": "SELECT 1",
+      "mode": "prepared",
+      "result_format": "driver-default",
+      "scan": "read-int",
+      "expected_rows": 1,
+      "params": [],
+      "iterations": 100000,
+      "warmup": 10000
+    }
+  ],
+  "drivers": [
+    {"name": "pgx-conn",      "language": "go",     "bin": "bin/pgx-conn"},
+    {"name": "pgx-sql",       "language": "go",     "bin": "bin/pgx-sql"},
+    {"name": "libpq",         "language": "c",      "bin": "bin/libpq-bench"},
+    {"name": "pg",            "language": "ruby",   "cmd": ["bundle", "exec", "--gemfile=ruby/Gemfile", "ruby", "ruby/pg-bench.rb"]},
+    {"name": "rust-postgres", "language": "rust",   "bin": "bin/postgres-bench"},
+    {"name": "tokio-postgres","language": "rust",   "bin": "bin/tokio-postgres-bench"},
+    {"name": "psycopg",       "language": "python", "cmd": ["python", "python/psycopg_bench.py"]},
+    {"name": "asyncpg",       "language": "python", "cmd": ["python", "python/asyncpg_bench.py"]}
+  ]
+}

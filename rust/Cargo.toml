@@ -1,0 +1,8 @@
+[workspace]
+resolver = "2"
+members = ["common", "postgres-bench", "tokio-postgres-bench"]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

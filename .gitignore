@@ -1,0 +1,10 @@
+bin/
+results/
+go/vendor/
+rust/target/
+ruby/.bundle/
+ruby/vendor/
+python/.venv/
+python/__pycache__/
+__pycache__/
+*.pyc

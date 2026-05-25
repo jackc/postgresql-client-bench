@@ -1,0 +1,40 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: sleep infinity
+
+    volumes:
+      - ..:/workspaces/postgresql-client-bench:cached
+      - devstate-local:/persist/local
+      - devstate-shared:/persist/shared
+
+    environment:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGDATABASE: postgres
+
+  db:
+    image: postgres:18
+    restart: unless-stopped
+    volumes:
+      - postgresql:/var/lib/postgresql
+    network_mode: service:app
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+
+volumes:
+  postgresql:
+
+  # per-container persistence; Compose prefixes this with COMPOSE_PROJECT_NAME,
+  # which VS Code derives per-instance, so each devcontainer gets its own.
+  devstate-local:
+
+  # shared across all containers for this project; pre-created in
+  # devcontainer.json's initializeCommand so the exact name is used as-is.
+  devstate-shared:
+    name: devstate-shared-postgresql-client-bench
+    external: true

@@ -1,0 +1,10 @@
+[package]
+name = "postgres-bench"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+postgres = "0.19"
+bench_common = { path = "../common" }
+chrono = "0.4"
+clap = { version = "4", features = ["derive"] }

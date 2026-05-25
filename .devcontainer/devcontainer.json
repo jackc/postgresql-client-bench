@@ -1,0 +1,44 @@
+{
+	"name": "${localWorkspaceFolderBasename}",
+	"dockerComposeFile": "docker-compose.yml",
+	"service": "app",
+	"workspaceFolder": "/workspaces/postgresql-client-bench",
+
+	"containerEnv": {
+		"CLAUDE_CONFIG_DIR":  "/persist/shared/claude",
+		"ATUIN_CONFIG_DIR":   "/persist/shared/atuin/config",
+		"ATUIN_DATA_DIR":     "/persist/shared/atuin/data",
+		"GOPATH":             "/persist/shared/go",
+		"GOCACHE":            "/persist/shared/go-cache",
+		"GOMODCACHE":         "/persist/shared/go/pkg/mod",
+		"MISE_DATA_DIR":      "/persist/shared/mise/data",
+		"MISE_CACHE_DIR":     "/persist/shared/mise/cache",
+		"PSQL_HISTORY":       "/persist/shared/psql/history"
+	},
+
+	"initializeCommand": "docker volume create devstate-shared-postgresql-client-bench >/dev/null",
+	"onCreateCommand": ".devcontainer/on-create.bash",
+	"postCreateCommand": ".devcontainer/post-create.bash",
+  "waitFor": "postCreateCommand",
+
+  "features": {
+    "ghcr.io/devcontainers/features/common-utils:2": {
+      "installZsh": true,
+      "configureZshAsDefaultShell": true
+    },
+    "ghcr.io/devcontainers-extra/features/mise:1": {},
+    "ghcr.io/devcontainers/features/github-cli:1.1.0": {}
+  },
+
+  "overrideCommand": false,
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "golang.go",
+        "hverlin.mise-vscode",
+        "tamasfe.even-better-toml"
+      ]
+    }
+  }
+}
