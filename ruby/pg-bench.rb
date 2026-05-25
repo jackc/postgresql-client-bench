@@ -55,7 +55,7 @@ scan_consume = case scen['scan']
                  r.type_map = type_map
                  s = 0
                  r.each_row do |row|
-                   s ^= row[0] ^ row[1].length ^ [row[2]].pack('G').unpack1('Q>') ^ row[3].jd ^ row[4].to_i
+                   s ^= row[0] ^ row[1].length ^ row[2].hash ^ row[3].jd ^ row[4].to_i
                  end
                  $sink ^= s
                }

@@ -87,7 +87,18 @@ static void consume(PGresult *r, const char *scan, int binary_format) {
         else consume_mixed_text(r);
         return;
     }
-    if (PQntuples(r) > 0) (void)PQgetvalue(r, 0, 0);
+    /* read-int: actually decode the first column into a native int so the
+     * timing reflects real text->int / big-endian->host work, matching the
+     * other drivers' Scan/get/fetchone behaviour. */
+    if (PQntuples(r) > 0) {
+        if (binary_format) {
+            uint32_t u32;
+            memcpy(&u32, PQgetvalue(r, 0, 0), 4);
+            sink ^= (uint64_t)(int32_t)BE32_TO_H(u32);
+        } else {
+            sink ^= (uint64_t)atol(PQgetvalue(r, 0, 0));
+        }
+    }
 }
 
 static int run_default(PGconn *c, const char *sql, const char *scan) {

@@ -119,7 +119,7 @@ func scanRow(mode string, rows *sql.Rows) error {
 		var s string
 		return rows.Scan(&s)
 	case "read-mixed":
-		var i int64
+		var i int32
 		var s string
 		var f float64
 		var d time.Time
@@ -127,7 +127,7 @@ func scanRow(mode string, rows *sql.Rows) error {
 		if err := rows.Scan(&i, &s, &f, &d, &ts); err != nil {
 			return err
 		}
-		sink ^= i ^ int64(len(s)) ^ int64(math.Float64bits(f)) ^ d.Unix() ^ ts.UnixMicro()
+		sink ^= int64(i) ^ int64(len(s)) ^ int64(math.Float64bits(f)) ^ d.Unix() ^ ts.UnixMicro()
 		return nil
 	case "discard":
 		return nil

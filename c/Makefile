@@ -1,6 +1,6 @@
 BIN ?= $(CURDIR)/../bin
-CFLAGS  := -O2 -Wall -Wextra -std=c11 -I$(shell pg_config --includedir)
-LDFLAGS := -L$(shell pg_config --libdir)
+CFLAGS  := -O3 -march=native -flto -Wall -Wextra -std=c11 -I$(shell pg_config --includedir)
+LDFLAGS := -O3 -flto -L$(shell pg_config --libdir)
 LDLIBS  := -lpq -lm
 
 .PHONY: all clean
