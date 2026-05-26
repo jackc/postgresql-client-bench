@@ -133,6 +133,18 @@ matrix.
   versus ~1.1× for libpq and pgx.Conn. Allocation-heavy decode paths +
   generational GC = visible jitter even with CPU pinning.
 
+### Bottom line
+
+For most applications driver overhead is a rounding error — a typical real
+query is 100µs–10ms of server-side and network time, and even the worst
+driver here adds a single-digit percent on top. The bench is more useful as
+a "are you using your driver right?" diagnostic than a driver-vs-driver
+leaderboard: the largest swing it surfaces (rust-postgres' 3× default-mode
+penalty) is a *defaults* problem, not a *language* problem. Where the
+numbers *do* matter is high-qps overhead-bound workloads (heartbeats,
+pool probes, transaction boilerplate) and decode-heavy batch jobs streaming
+many small results.
+
 ## Running
 
 ```sh
