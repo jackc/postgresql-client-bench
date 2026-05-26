@@ -90,6 +90,49 @@ because they already auto-prepare-and-cache. psycopg3 default is close (90k of
 100k calls reuse a cached prepare). libpq, pg gem, rust-postgres, and
 tokio-postgres show the real difference between default and prepared.
 
+## Observations from a sample run
+
+Numbers below are p50 from one local run against PostgreSQL 18.3 over a Unix
+loopback connection, CPU-pinned to core 0. See `results/report.md` for the full
+matrix.
+
+- **The "fast" cluster is tighter than driver-choice debates suggest.** On
+  `select-1-prepared`, the top six drivers (libpq, pg gem, pgx.Conn,
+  rust-postgres, tokio-postgres, pgx + db/sql) all land within ~1.3µs
+  (7.96–9.28µs). With a prepared statement, per-query cost is dominated by the
+  syscalls and the protocol roundtrip, not the driver.
+- **rust-postgres / tokio-postgres pay ~3× in default mode.** Because both
+  emit `P`/`B`/`D`/`E`/`S` with an unnamed Parse on *every* call, their
+  default-mode `SELECT 1` lands around 21–22µs versus ~9µs in prepared mode.
+  In real applications, this is the single biggest performance footgun the
+  bench surfaces: you have to opt in to prepared statements to get the
+  numbers the README marketing implies.
+- **libpq wins decisively on binary decode at scale.** On
+  `select-mixed-100rows-prepared-binary`, libpq is 27.0µs versus 36.5µs for
+  rust-postgres and 36.8µs for tokio-postgres — a ~25% edge from
+  `-O3 -march=native -flto`, no allocation in PQgetvalue, and inlined
+  big-endian intrinsics, on the same wire format and the same protocol.
+- **pgx.Conn wins where the *driver's* defaults matter more than the
+  language.** On `select-mixed-100rows-default`, pgx.Conn lands at 35.8µs
+  versus 62.8µs for libpq — pgx auto-prepares and uses binary by default,
+  while libpq's `PQexec` falls back to simple-query text. Same C decoder
+  speed doesn't help when you're decoding text dates row by row.
+- **database/sql costs about 0.5µs on small queries and ~10µs on 100-row
+  decode.** pgx-conn → pgx-sql: 8.75→9.08µs on `select-1-default`,
+  35.8→45.3µs on `select-mixed-100rows-default`. The reflection-based Scan
+  path scales with column count × row count.
+- **Async runtime overhead is in the noise.** tokio-postgres (current-thread
+  runtime) trails the sync `postgres` crate by ~0.05µs on prepared SELECT 1.
+  The tokio current-thread scheduler is not the bottleneck.
+- **Python drivers invert with row count.** psycopg wins 1-row scenarios
+  (12.4µs vs asyncpg 14.1µs on `select-mixed-1row-default`); asyncpg wins
+  100-row scenarios (95.6µs vs 114.8µs). psycopg's cursor iteration adds
+  per-row overhead; asyncpg materialises a list once and indexes into it.
+- **GC tails are real for pg gem and psycopg on 100-row default.** p99/p50
+  ratios are ~4× for pg gem (506/131µs) and ~3× for psycopg (319/115µs),
+  versus ~1.1× for libpq and pgx.Conn. Allocation-heavy decode paths +
+  generational GC = visible jitter even with CPU pinning.
+
 ## Running
 
 ```sh
